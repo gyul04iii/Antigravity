@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AquaFlow Pro - Mobile Water Refill Planner</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Pretendard Korean Font -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <!-- Leaflet Routing Machine CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+  
+  <!-- Apple Style Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 데스크톱용 디바이스 모형 쉘 -->
+  <div class="phone-shell">
+    <div class="dynamic-island"></div>
+    <div class="speaker-grill"></div>
+    
+    <div id="app">
+      <!-- ==========================================
+           TAB VIEW 1: MAP VIEW
+           ========================================== -->
+      <div id="view-map" class="view-panel active">
+        <!-- 메인 풀스크린 지도 영역 -->
+        <div id="map"></div>
+
+        <!-- 0. Apple 스타일 CJM & 감정 곡선 실시간 모니터링 대시보드 -->
+        <div id="cjm-tracker" class="cjm-tracker">
+          <div class="cjm-header">
+            <div class="cjm-title-row">
+              <span class="cjm-badge"><i class="fa-solid fa-chart-line"></i> CJM Live Tracker</span>
+              <div class="emotion-indicator">
+                <span class="emotion-emoji" id="cjm-emotion-emoji">🟡</span>
+                <span class="emotion-score-text">Emotion: <strong id="cjm-emotion-score">50</strong>/100</span>
+              </div>
+            </div>
+            <p class="cjm-current-status" id="cjm-status-desc">갈증 인식: 주변 위생적인 리필 존 검색 중</p>
+          </div>
+          <div class="cjm-steps">
+            <div class="cjm-step active" id="cjm-step-1" data-step="1">
+              <div class="step-num">1</div>
+              <span class="step-label" data-i18n="cjm-step1">문제 인식</span>
+            </div>
+            <div class="cjm-step" id="cjm-step-2" data-step="2">
+              <div class="step-num">2</div>
+              <span class="step-label" data-i18n="cjm-step2">탐색 & 이동</span>
+            </div>
+            <div class="cjm-step" id="cjm-step-3" data-step="3">
+              <div class="step-num">3</div>
+              <span class="step-label" data-i18n="cjm-step3">경험 & 리필</span>
+            </div>
+            <div class="cjm-step" id="cjm-step-4" data-step="4">
+              <div class="step-num">4</div>
+              <span class="step-label" data-i18n="cjm-step4">만족 & 확산</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Apple 스타일 플로팅 헤더 (출발지 및 다음 목적지 동선 설정) -->
+        <header class="floating-header main-planner">
+          <div class="planner-row header-branding">
+            <div class="logo-area">
+              <i class="fa-solid fa-droplet icon-drop"></i>
+              <span class="logo-text" data-i18n="app-title">AquaFlow Pro</span>
+              <span class="ios-badge accent-badge count-badge-header" id="header-3km-count">3km 내 0개</span>
+            </div>
+            <div class="header-right-widgets">
+              <!-- 다국어 선택 스위치 -->
+              <div class="language-dropdown">
+                <select id="language-select">
+                  <option value="ko" selected>KO</option>
+                  <option value="en">EN</option>
+                  <option value="ja">JA</option>
+                </select>
+              </div>
+              <div class="weather-mini-widget" id="weather-mini-trigger">
+                <i class="fa-solid fa-temperature-half"></i> <span id="mini-temp">31°C</span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- 점주 모드 활성화 스위치 -->
+          <div class="owner-mode-row">
+            <span class="owner-mode-title" data-i18n="owner-mode-switch">점주 전용 관리 모드</span>
+            <label class="ios-switch">
+              <input type="checkbox" id="owner-mode-toggle">
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          
+          <div class="planner-divider"></div>
+          
+          <!-- 경로 입력 컨트롤러 -->
+          <div class="route-planner-inputs">
+            <div class="input-group">
+              <label><i class="fa-solid fa-circle-dot start-dot"></i> 출발지:</label>
+              <select id="location-select">
+                <option value="real">실시간 GPS 위치</option>
+                <option value="singapore">싱가포르 마리나베이</option>
+                <option value="seoul" selected>대한민국 서울 광화문광장</option>
+                <option value="paris">프랑스 파리 에펠탑</option>
+              </select>
+            </div>
+            <div class="input-group">
+              <label><i class="fa-solid fa-location-dot end-dot"></i> 목적지:</label>
+              <select id="destination-select">
+                <!-- JS에서 동적 렌더링 -->
+              </select>
+            </div>
+          </div>
+
+          <!-- 이동 수단 -->
+          <div class="transit-pref-row">
+            <span class="pref-title">선호 이동수단:</span>
+            <div class="segmented-control-mini" id="transit-preference">
+              <button data-value="foot" class="segment-mini active"><i class="fa-solid fa-person-walking"></i> 도보</button>
+              <button data-value="transit" class="segment-mini"><i class="fa-solid fa-train-subway"></i> 대중교통</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- 2. 폭염 경보 배너 (33도 이상 시 상단 노출) -->
+        <div id="heatwave-banner" class="heatwave-banner hidden">
+          <div class="banner-content">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span><strong>폭염 위험 경고!</strong> 충분한 물을 섭취하세요.</span>
+          </div>
+        </div>
+
+        <!-- 3. Apple 스타일 플로팅 필터 컴포넌트 -->
+        <section class="floating-filters">
+          <div class="filter-pill" id="filter-dist-pill">
+            <i class="fa-solid fa-route"></i>
+            <span id="filter-dist-label" data-i18n="filter-dist-label">1.0 km 이내</span>
+            <div class="filter-dropdown dist-dropdown">
+              <label for="distance-range" data-i18n="filter-dist-title">검색 반경 조절</label>
+              <div class="slider-wrapper">
+                <input type="range" id="distance-range" min="100" max="2000" step="100" value="1000">
+                <span id="distance-value">1.0 km</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-pill" id="filter-hygiene-pill">
+            <i class="fa-solid fa-shield-check"></i>
+            <span data-i18n="filter-hygiene">위생 등급</span>
+            <div class="filter-dropdown hygiene-dropdown" id="hygiene-filter">
+              <button data-value="1" class="star-option active"><i class="fa-solid fa-star"></i> <span data-i18n="grade-1">1+ 등급</span></button>
+              <button data-value="3" class="star-option"><i class="fa-solid fa-star"></i> <span data-i18n="grade-3">3+ 등급</span></button>
+              <button data-value="4" class="star-option"><i class="fa-solid fa-star"></i> <span data-i18n="grade-4">4+ 등급</span></button>
+              <button data-value="5" class="star-option"><i class="fa-solid fa-star"></i> <span data-i18n="grade-5">5 전용</span></button>
+            </div>
+          </div>
+
+          <!-- 브랜드 인증 필터 -->
+          <div class="filter-pill" id="filter-brand-pill">
+            <i class="fa-solid fa-certificate"></i>
+            <span data-i18n="filter-brand">인증 브랜드</span>
+            <div class="filter-dropdown brand-dropdown" id="brand-filter">
+              <button data-value="all" class="brand-option active" data-i18n="brand-all">전체보기</button>
+              <button data-value="coway" class="brand-option">Coway Care</button>
+              <button data-value="skmagic" class="brand-option">SK매직 Eco</button>
+              <button data-value="lg" class="brand-option">LG 퓨리케어</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. 실시간 날씨 모의 조절 패널 -->
+        <div class="weather-panel-dialog hidden" id="weather-panel-dialog">
+          <div class="panel-header">
+            <h4>실시간 날씨 시뮬레이터</h4>
+            <button id="btn-close-weather" class="close-weather-btn">&times;</button>
+          </div>
+          <div class="panel-body">
+            <div class="sim-group">
+              <label for="temp-slider">기온 (°C)</label>
+              <div class="range-box">
+                <input type="range" id="temp-slider" min="15" max="42" value="31">
+                <span id="temp-val">31°C</span>
+              </div>
+            </div>
+            <div class="sim-group">
+              <label for="humidity-slider">습도 (%)</label>
+              <div class="range-box">
+                <input type="range" id="humidity-slider" min="10" max="95" value="75">
+                <span id="humidity-val">75%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 내 위치로 이동 플로팅 버튼 -->
+        <div class="map-controls-group">
+          <button id="btn-my-location" class="control-btn" title="내 위치로">
+            <i class="fa-solid fa-location-arrow"></i>
+          </button>
+        </div>
+
+        <!-- 메인 시작 화면용 웰컴 대시보드 보드 (아무 정수기도 선택되지 않았을 때 하단에 표시) -->
+        <div class="welcome-eco-board" id="welcome-eco-board">
+          <div class="sheet-drag-handle"></div>
+          
+          <div class="welcome-section-body">
+            <!-- 1) 실시간 기온 연동 폭염 쿨링 경보 배너 -->
+            <div class="cooling-alert-card" id="cooling-alert-card">
+              <i class="fa-solid fa-droplet alert-icon"></i>
+              <div class="alert-text-group">
+                <span class="alert-title" id="cooling-alert-title">현재 기온 31°C - 수분 충전 권장</span>
+                <span class="alert-desc" id="cooling-alert-desc">가장 가까운 쿨링 스테이션(교보빌딩)을 경유하세요!</span>
+              </div>
+            </div>
+
+            <!-- 2) 개인화 리워드 바 -->
+            <div class="welcome-reward-bar">
+              <div class="reward-bar-header">
+                <span class="reward-level"><i class="fa-solid fa-leaf"></i> Level 2: Green Guardian</span>
+                <span class="reward-ratio" id="reward-bar-ratio">500 / 1,000 CP</span>
+              </div>
+              <div class="reward-progress-container">
+                <div class="reward-progress-bar" id="reward-bar-progress" style="width: 50%;"></div>
+              </div>
+              <p class="reward-desc-mini">다음 리워드(서울사랑상품권) 발급까지 <strong>500 포인트</strong> 남았습니다!</p>
+            </div>
+
+            <!-- 3) 실시간 유저 제보 UGC 티커 -->
+            <div class="live-ugc-ticker">
+              <div class="ticker-header">
+                <span class="ticker-dot"></span> <span class="ticker-lbl">LIVE 실시간 제보 피드</span>
+              </div>
+              <div class="ticker-content">
+                <i class="fa-solid fa-comment-dots" style="color: var(--text-secondary);"></i>
+                <span id="live-ticker-text">2분 전: '세종문화회관' 이용 원활 (대기 줄 없음)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. Apple 스타일 하단 드로워 카드 (식수대 상세 정보) -->
+        <div class="bottom-sheet" id="bottom-sheet">
+          <div class="sheet-drag-handle"></div>
+          <div class="sheet-content">
+            <button class="close-sheet-btn" id="close-sheet-btn">
+              <i class="fa-solid fa-circle-xmark"></i>
+            </button>
+            
+            <div class="sheet-header">
+              <h2 id="sheet-station-name">식수대 이름</h2>
+              <p id="sheet-station-address" class="station-address">상세 주소 정보</p>
+              <div class="badge-row">
+                <span class="ios-badge" id="sheet-station-type">공공 식수대</span>
+                <span class="ios-badge accent-badge" id="sheet-station-free">무료</span>
+                <span class="ios-badge warning-badge hidden" id="sheet-station-status">운영 중단</span>
+              </div>
+            </div>
+
+            <div class="sheet-body">
+              <!-- 점주 전용 실시간 기기 관리 콘솔 (Owner Mode Active 시에만 표시) -->
+              <div class="owner-admin-panel hidden" id="owner-admin-panel">
+                <div class="owner-panel-title">
+                  <i class="fa-solid fa-user-gear"></i> <span data-i18n="owner-panel-title">점주용 실시간 원격 제어</span>
+                </div>
+                <div class="owner-controls-grid">
+                  <button class="apple-btn btn-blue-sm" id="btn-owner-reset-filter">
+                    <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="owner-reset-filter">필터 교체 완료 등록</span>
+                  </button>
+                  <button class="apple-btn btn-orange-sm" id="btn-owner-toggle-status">
+                    <i class="fa-solid fa-power-off"></i> <span data-i18n="owner-toggle-status">기기 운영/점검 전환</span>
+                  </button>
+                </div>
+                <div class="owner-temp-selector">
+                  <span class="owner-temp-label" data-i18n="owner-temp-label">실시간 수온 공급 제어:</span>
+                  <div class="temp-options-checkboxes">
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="temp-opt-ice">
+                      <span class="checkmark"></span> <span data-i18n="temp-ice">얼음</span>
+                    </label>
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="temp-opt-cold">
+                      <span class="checkmark"></span> <span data-i18n="temp-cold">냉수</span>
+                    </label>
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="temp-opt-ambient">
+                      <span class="checkmark"></span> <span data-i18n="temp-ambient">정수</span>
+                    </label>
+                    <label class="checkbox-container">
+                      <input type="checkbox" id="temp-opt-hot">
+                      <span class="checkmark"></span> <span data-i18n="temp-hot">온수</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 0) Hygiene-Score 2.0 브랜드 인증 마크 및 수질 신뢰 지수 (WTI) -->
+              <div class="wti-card-panel">
+                <div class="wti-header">
+                  <div class="brand-badge-wrapper" id="sheet-brand-badge-container">
+                    <!-- Coway, SK매직, LG 뱃지 동적 생성 -->
+                  </div>
+                  <div class="wti-score-box">
+                    <span class="wti-label" data-i18n="wti-label">수질 신뢰 지수 (WTI)</span>
+                    <span class="wti-score" id="sheet-wti-score">98%</span>
+                  </div>
+                </div>
+                <div class="wti-progress-container">
+                  <div class="wti-progress-bar" id="sheet-wti-progress" style="width: 98%;"></div>
+                </div>
+                <div class="filter-health-row">
+                  <span class="filter-age-label"><i class="fa-solid fa-wrench"></i> <span data-i18n="filter-next-check">다음 필터 점검</span>: <strong id="sheet-filter-dday">D-25</strong></span>
+                  <span class="filter-insp-status" id="sheet-filter-status-text">필터 양호</span>
+                </div>
+              </div>
+
+              <!-- 1) 실시간 혼잡도 및 대기시간 정보 카드 -->
+              <div class="congestion-card-panel">
+                <div class="congestion-row">
+                  <span class="congest-title"><i class="fa-solid fa-users"></i> <span data-i18n="congestion-title">실시간 대기 혼잡도</span></span>
+                  <span class="congest-badge" id="sheet-congestion-badge">보통</span>
+                </div>
+                <div class="congest-detail">
+                  <span><span data-i18n="queue-time">예상 대기 시간</span>: <strong id="sheet-queue-time">2분</strong></span>
+                  <span class="divider">|</span>
+                  <span><span data-i18n="refill-duration">급수 소요 시간</span>: <strong id="sheet-refill-duration">45초</strong></span>
+                </div>
+              </div>
+
+              <!-- 2) 다중 경유 우회 제안 모달 -->
+              <div class="alternative-station-banner hidden" id="alternative-banner">
+                <div class="alt-header">
+                  <i class="fa-solid fa-shuffle"></i> <span>혼잡 우회 추천 식수대</span>
+                </div>
+                <div class="alt-body">
+                  <p>현재 선택한 식수대는 대기열이 깁니다. <strong>도보 2분 거리</strong>의 식수대로 경로를 우회하시겠습니까?</p>
+                  <div class="alt-buttons">
+                    <button class="apple-btn btn-blue-sm" id="btn-apply-alternative">대체 정수기로 경로 안내</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3) 메트릭 로우 (Grid) -->
+              <div class="ios-metrics-row">
+                <div class="metric-item">
+                  <span class="m-label">위생 등급</span>
+                  <span class="m-value hygiene-color" id="sheet-hygiene-rating">4.5</span>
+                </div>
+                <div class="metric-item">
+                  <span class="m-label">평점 (리뷰수)</span>
+                  <span class="m-value star-color" id="sheet-user-rating">4.8 (12)</span>
+                </div>
+                <div class="metric-item">
+                  <span class="m-label">이용 가능 시간</span>
+                  <span class="m-value" id="sheet-operating-hours">24시간</span>
+                </div>
+              </div>
+
+              <!-- 4) 안전성 및 접근성 메타데이터 스펙 리스트 -->
+              <div class="detail-section">
+                <h3 data-i18n="specs-title">상세 사양 & 안전·접근성</h3>
+                <div class="ios-list-group">
+                  <div class="list-item">
+                    <span class="list-label" data-i18n="spec-filter">필터 유형</span>
+                    <span class="list-val" id="sheet-filter-type">역삼투압 (RO)</span>
+                  </div>
+                  <div class="list-item">
+                    <span class="list-label" data-i18n="spec-wheelchair">휠체어 / 유모차 진입</span>
+                    <span class="list-val" id="sheet-wheelchair-access"><i class="fa-solid fa-wheelchair"></i> 가능 (경사로)</span>
+                  </div>
+                  <div class="list-item">
+                    <span class="list-label" data-i18n="spec-safety">야간 조명 / 안전성</span>
+                    <span class="list-val" id="sheet-safety-info"><i class="fa-solid fa-lightbulb"></i> 우수 (CCTV 상시 작동)</span>
+                  </div>
+                  <div class="list-item">
+                    <span class="list-label" data-i18n="spec-pet">반려동물 식수부</span>
+                    <span class="list-val" id="sheet-pet-friendly">없음</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- UGC 실시간 교차 검증 -->
+              <div class="ugc-verification-panel">
+                <span class="ugc-title"><i class="fa-solid fa-circle-check"></i> <span data-i18n="ugc-title">실시간 상태 교차 검증</span></span>
+                <p class="ugc-desc" data-i18n="ugc-desc">사용자 제보를 통해 정보가 실시간 업데이트됩니다. 현재 등록된 정보와 일치하나요?</p>
+                <div class="ugc-vote-row">
+                  <button class="btn-ugc-vote btn-ugc-yes" id="btn-ugc-yes">
+                    <i class="fa-solid fa-thumbs-up"></i> <span data-i18n="ugc-match">정보 일치</span> (<span id="ugc-yes-count">14</span>)
+                  </button>
+                  <button class="btn-ugc-vote btn-ugc-no" id="btn-ugc-no">
+                    <i class="fa-solid fa-thumbs-down"></i> <span data-i18n="ugc-mismatch">정보 불일치</span> (<span id="ugc-no-count">1</span>)
+                  </button>
+                </div>
+              </div>
+
+              <!-- 5) 목적지 경유 도보 길안내 액션 -->
+              <div class="routing-action-container">
+                <button id="btn-find-route" class="apple-btn btn-blue">
+                  <i class="fa-solid fa-map-location-dot"></i> 목적지 경유 도보 탐색 시작
+                </button>
+                <div id="route-info" class="apple-routing-banner hidden">
+                  <div class="route-stats">
+                    <span class="time-left" id="route-time">--분</span>
+                    <span class="dist-left" id="route-distance">--m</span>
+                    <span class="route-via-tag" id="route-via-station">정수기 경유</span>
+                  </div>
+                  <button id="btn-cancel-route" class="apple-btn btn-gray-sm">종료</button>
+                </div>
+              </div>
+
+              <!-- 6) 텀블러 급수 및 크라우드소싱 제보 액션 패널 -->
+              <div class="crowd-action-panel">
+                <button id="btn-refill-complete" class="apple-btn btn-green">
+                  <i class="fa-solid fa-bottle-water"></i> 텀블러 급수 완료 (에코 인증)
+                </button>
+                
+                <div class="crowd-report-row">
+                  <div class="congest-report-box">
+                    <span>실시간 대기 줄 신고:</span>
+                    <div class="report-buttons">
+                      <button class="btn-report-congest" data-congest="low">쾌적</button>
+                      <button class="btn-report-congest" data-congest="mid">보통</button>
+                      <button class="btn-report-congest" data-congest="high">혼잡</button>
+                    </div>
+                  </div>
+                  
+                  <button id="btn-report-breakdown" class="btn-breakdown">
+                    <i class="fa-solid fa-ban"></i> 고장/중단 제보
+                  </button>
+                </div>
+              </div>
+
+              <!-- B2B 친환경 매장 하이퍼로컬 광고 배너 -->
+              <div class="b2b-ad-banner" id="b2b-ad-banner">
+                <div class="ad-badge">AD</div>
+                <div class="ad-content">
+                  <i class="fa-solid fa-mug-saucer ad-icon"></i>
+                  <div class="ad-text-group">
+                    <span class="ad-title" id="ad-title">그린카페 서울역점 (도보 3분)</span>
+                    <span class="ad-desc" id="ad-desc">이용 화면 인증 시 텀블러 주문 500원 할인!</span>
+                  </div>
+                </div>
+                <i class="fa-solid fa-chevron-right ad-chevron"></i>
+              </div>
+
+              <!-- 7) 리뷰 영역 -->
+              <div class="reviews-section">
+                <div class="section-title-row">
+                  <h3 data-i18n="reviews-title">방문자 리뷰</h3>
+                  <button id="btn-add-review" class="apple-link-btn"><i class="fa-solid fa-plus"></i> <span data-i18n="add-review">리뷰 추가</span></button>
+                </div>
+                
+                <!-- Apple 스타일 리뷰 작성기 -->
+                <form id="review-form" class="apple-card-form hidden">
+                  <h4>새로운 평가</h4>
+                  <div class="form-row">
+                    <label>위생 점수</label>
+                    <div class="star-rating-row" id="hygiene-input">
+                      <i class="fa-regular fa-star" data-index="1"></i>
+                      <i class="fa-regular fa-star" data-index="2"></i>
+                      <i class="fa-regular fa-star" data-index="3"></i>
+                      <i class="fa-regular fa-star" data-index="4"></i>
+                      <i class="fa-regular fa-star" data-index="5"></i>
+                    </div>
+                  </div>
+                  <div class="form-row">
+                    <label>종합 만족도</label>
+                    <div class="star-rating-row" id="rating-input">
+                      <i class="fa-regular fa-star" data-index="1"></i>
+                      <i class="fa-regular fa-star" data-index="2"></i>
+                      <i class="fa-regular fa-star" data-index="3"></i>
+                      <i class="fa-regular fa-star" data-index="4"></i>
+                      <i class="fa-regular fa-star" data-index="5"></i>
+                    </div>
+                  </div>
+                  <div class="form-row text-row">
+                    <textarea id="review-text" placeholder="식수대의 수압, 청결도 등 피드백을 적어주세요." required></textarea>
+                  </div>
+                  <div class="form-buttons">
+                    <button type="button" id="btn-cancel-review" class="apple-btn btn-gray-sm">취소</button>
+                    <button type="submit" class="apple-btn btn-blue-sm">올리기</button>
+                  </div>
+                </form>
+
+                <div class="reviews-list" id="reviews-list-container">
+                  <!-- JS 동적 로드 -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TAB VIEW 2: LIST VIEW
+           ========================================== -->
+      <div id="view-list" class="view-panel">
+        <header class="mobile-sub-header">
+          <h2 data-i18n="tab-list">주변 식수대</h2>
+          <div class="segmented-control mobile-sort">
+            <button id="sort-distance" class="segment active">거리순</button>
+            <button id="sort-hygiene" class="segment">위생순</button>
+            <button id="sort-rating" class="segment">평점순</button>
+          </div>
+        </header>
+        <div class="mobile-scroll-content" id="station-list-container">
+          <!-- JS 동적 렌더링 -->
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TAB VIEW 3: ECO VIEW
+           ========================================== -->
+      <div id="view-eco" class="view-panel">
+        <header class="mobile-sub-header">
+          <h2>에코 세이빙 리포트</h2>
+        </header>
+        <div class="mobile-scroll-content eco-mobile-dashboard">
+          <div class="eco-hero-card">
+            <i class="fa-solid fa-leaf hero-leaf-icon"></i>
+            <h3>Eco Water Hero</h3>
+            <p>플라스틱 생수병 소비를 억제하여 탄소 배출 저감에 기여하고 있습니다.</p>
+          </div>
+
+          <div class="eco-metrics-grid">
+            <div class="eco-metric-card">
+              <span class="eco-val-large" id="eco-tab-bottles">5개</span>
+              <span class="eco-val-desc">절약한 페트병</span>
+            </div>
+            <div class="eco-metric-card">
+              <span class="eco-val-large" id="eco-tab-plastic">150g</span>
+              <span class="eco-val-desc">플라스틱 절감량</span>
+            </div>
+            <div class="eco-metric-card">
+              <span class="eco-val-large" id="eco-tab-carbon">500원</span>
+              <span class="eco-val-desc">탄소중립포인트</span>
+            </div>
+            <div class="eco-metric-card">
+              <span class="eco-val-large" id="eco-tab-money">₩7,500</span>
+              <span class="eco-val-desc">절약한 생수 비용</span>
+            </div>
+          </div>
+
+          <div class="reward-vouchers-section">
+            <h3>나의 에코 보관함</h3>
+            <p class="section-desc">물 리필을 하고 지급받은 모바일 상품권 쿠폰 목록입니다.</p>
+            <div class="vouchers-list" id="vouchers-list-container">
+              <!-- 적립 후 생성된 상품권 쿠폰이 여기에 모바일 형태로 모형화되어 계속 누적됨 -->
+              <div class="empty-vouchers">
+                <i class="fa-solid fa-ticket-simple"></i>
+                <p>아직 발행된 쿠폰이 없습니다. 첫 텀블러 급수를 진행하세요!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           TAB VIEW 4: OWNER VIEW (Hidden unless Active)
+           ========================================== -->
+      <div id="view-owner" class="view-panel">
+        <header class="mobile-sub-header">
+          <h2 data-i18n="owner-panel-title">점주 원격 제어반</h2>
+        </header>
+        <div class="mobile-scroll-content owner-tab-dashboard">
+          <div class="owner-instruction-card">
+            <i class="fa-solid fa-circle-info"></i>
+            <p>관리하시는 정수기를 선택한 후 상태 정보(필터 D-Day 리셋, 기기 정검 등)를 실시간으로 제어할 수 있습니다.</p>
+          </div>
+
+          <div class="ios-card-group">
+            <label class="owner-select-label">대상 정수기 기기 선택:</label>
+            <div class="input-group">
+              <select id="owner-station-select">
+                <!-- JS에서 브랜드 제휴 기기만 필터링하여 동적 주입 -->
+              </select>
+            </div>
+          </div>
+
+          <div id="owner-selected-control-box" class="hidden">
+            <div class="station-meta-summary-card">
+              <h3 id="owner-summary-name">기기명</h3>
+              <p id="owner-summary-address">주소</p>
+              <div class="summary-status-row">
+                <span class="badge-sm badge-hygiene" id="owner-summary-wti">WTI 95%</span>
+                <span class="badge-sm badge-rating" id="owner-summary-status">정상운영</span>
+              </div>
+            </div>
+
+            <div class="owner-control-buttons-vertical">
+              <button class="apple-btn btn-blue" id="tab-owner-reset-filter">
+                <i class="fa-solid fa-arrows-rotate"></i> 필터 즉시 교체 (D-Day 리셋)
+              </button>
+              <button class="apple-btn btn-orange" id="tab-owner-toggle-status">
+                <i class="fa-solid fa-power-off"></i> 가동 상태 전환 (정상 / 점검중)
+              </button>
+            </div>
+
+            <div class="owner-temp-card">
+              <h4>공급 수온 실시간 제어</h4>
+              <div class="temp-toggle-grid">
+                <label class="checkbox-container-lg">
+                  <input type="checkbox" id="tab-owner-temp-ice">
+                  <span class="checkmark"></span> 얼음 공급
+                </label>
+                <label class="checkbox-container-lg">
+                  <input type="checkbox" id="tab-owner-temp-cold">
+                  <span class="checkmark"></span> 냉수 공급
+                </label>
+                <label class="checkbox-container-lg">
+                  <input type="checkbox" id="tab-owner-temp-ambient">
+                  <span class="checkmark"></span> 정수 공급
+                </label>
+                <label class="checkbox-container-lg">
+                  <input type="checkbox" id="tab-owner-temp-hot">
+                  <span class="checkmark"></span> 온수 공급
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==========================================
+           하단 iOS 스타일 탭 바
+           ========================================== -->
+      <nav class="tab-bar">
+        <button class="tab-item active" data-view="view-map">
+          <i class="fa-solid fa-map"></i>
+          <span data-i18n="cjm-step1">지도</span>
+        </button>
+        <button class="tab-item" data-view="view-list">
+          <i class="fa-solid fa-list-ul"></i>
+          <span data-i18n="tab-list">목록</span>
+        </button>
+        <button class="tab-item" data-view="view-eco">
+          <i class="fa-solid fa-leaf"></i>
+          <span data-i18n="tab-eco">에코</span>
+        </button>
+        <button class="tab-item hidden" data-view="view-owner" id="tab-item-owner">
+          <i class="fa-solid fa-user-gear"></i>
+          <span data-i18n="tab-owner">점주</span>
+        </button>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- 9. Apple 스타일 모달 (에코 리워드 & 지역 화폐 상품권 발급) -->
+  <div class="modal-overlay hidden" id="reward-modal">
+    <div class="apple-modal">
+      <div class="modal-header">
+        <i class="fa-solid fa-circle-check success-icon"></i>
+        <h2 data-i18n="reward-modal-title">에코 인증 및 리워드 적립</h2>
+        <p class="modal-subtitle" data-i18n="reward-modal-subtitle">텀블러 급수 완료로 락인 리워드가 지급되었습니다.</p>
+      </div>
+      <div class="modal-body">
+        <div class="reward-info-box">
+          <div class="reward-row">
+            <span class="reward-lbl" data-i18n="reward-carbon">탄소중립포인트</span>
+            <span class="reward-val" id="reward-carbon-points">+100원</span>
+          </div>
+          <div class="reward-row">
+            <span class="reward-lbl" data-i18n="reward-voucher">지역 화폐 연동 상품권</span>
+            <span class="reward-val" id="reward-local-voucher">+1,500원</span>
+          </div>
+        </div>
+        
+        <div class="coupon-box">
+          <div class="coupon-title" id="reward-coupon-title">서울사랑 모바일 상품권</div>
+          <div class="coupon-amount">₩1,500 쿠폰</div>
+          <div class="barcode-container">
+            <div class="barcode-graphic">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="barcode-number" id="reward-coupon-barcode">SE-8492-9381-0492</div>
+          </div>
+          <p class="coupon-expiry" data-i18n="coupon-expiry">유효기간: 2026-12-31 | 전국 제휴 제로페이 매장 사용 가능</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="apple-btn btn-blue" id="btn-close-reward-modal" data-i18n="close-btn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apple 시스템 로딩 스피너 -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="ios-spinner-box">
+      <div class="ios-spinner"></div>
+      <p class="ios-loading-text">위치 정보 검색 중</p>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Leaflet Routing Machine JS -->
+  <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+
+  <!-- Custom JS -->
+  <script src="app.js"></script>
+</body>
+</html>
